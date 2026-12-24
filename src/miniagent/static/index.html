@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MiniAgent · 运行台</title>
+<link rel="stylesheet" href="app.css">
+<body>
+<nav><header><b class="logo">M</b> MiniAgent</header>
+<button id="new">＋　新建会话</button><h3>最近会话</h3><div id="sessions"></div></nav>
+<main><header>对话 <small id="mode"></small></header>
+<section id="feed"></section>
+<footer><div id="notice" role="status"></div><form><textarea aria-label="消息" rows="2" maxlength="4000" placeholder="输入消息，Enter 发送"></textarea><button id="send">发送 ↑</button></form>
+<small>联网数据 · <a href="https://open-meteo.com/" target="_blank" rel="noreferrer">Open-Meteo</a> 日预报 · <a href="https://zh.wikipedia.org/" target="_blank" rel="noreferrer">中文维基百科</a> · 待办存本地</small></footer></main>
+<aside><header>运行详情 <small id="status"></small></header><article>
+<div id="model"></div>
+<div class="metrics"><div>总耗时<b id="duration">—</b></div><div>工具调用<b id="calls">—</b></div><div>总 Token<b id="tokens">—</b></div></div>
+<small id="usage"></small>
+<h3>本轮执行</h3><div id="events"></div>
+<h3>输入预算 · Token 估算</h3><progress aria-label="输入预算" value="0" max="1"></progress><small id="budget"></small>
+<h3>历史摘要</h3><div id="memory"></div>
+<h3>会话待办</h3><div id="todos"></div>
+</article></aside>
+<script>
+if (location.protocol === 'file:') {
+  document.querySelector('#mode').textContent = '本地文件'
+  document.querySelector('#new').disabled = true
+  document.querySelector('footer').hidden = true
+  document.querySelector('#feed').innerHTML = `
+    <h1>请从本机服务打开 MiniAgent</h1>
+    <p>直接打开 HTML 文件无法连接会话和工具接口。即使使用本地模型，也需要运行 Python 服务。</p>
+    <p>如果服务尚未启动，请双击项目根目录的 <strong>start-mock.cmd</strong>，保持窗口打开。</p>
+    <a href="http://127.0.0.1:8000/">打开 MiniAgent 运行台 ↗</a>`
+} else {
+  const script = document.createElement('script')
+  script.src = 'app.js'
+  document.body.append(script)
+}
+</script></body></html>
