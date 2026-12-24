@@ -1,9 +1,43 @@
 import asyncio
 
+import pytest
 from test_api import client
+from test_runtime import Context, Script, call, done
 
 from miniagent.main import create_app
+from miniagent.runtime import Runtime
 from miniagent.storage import Session, Store
+
+
+@pytest.mark.parametrize(
+    "content,expected",
+    [
+        ("计算结果", "模型说明：计算结果"),
+        ("添加待办", "按调用推断：计算结果"),
+        ("私人标题", "按调用推断：计算结果"),
+        (None, "按调用推断：计算结果"),
+    ],
+)
+async def test_public_decision(content, expected):
+    events = []
+    ctx = Context()
+    ctx.event = lambda kind, **data: events.append((kind, data))
+    model = Script(
+        {"tool_calls": [call()], "content": content, "reasoning_content": "内部信息"},
+        done,
+    )
+    assert await Runtime(model).run(ctx) == "完成"
+    assert [e["decision"] for kind, e in events if kind == "model"] == [
+        expected,
+        "返回最终回答",
+    ]
+    assert model.inputs[1][0] == {
+        "role": "assistant",
+        "content": None,
+        "tool_calls": [call()],
+    }
+    assert "私人标题" not in str(events)
+    assert "内部信息" not in str(events)
 
 
 async def test_incremental_history(tmp_path):

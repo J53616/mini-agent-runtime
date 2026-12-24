@@ -66,6 +66,7 @@ function renderTrace(latest){
     item.append(summary)
     const detail=document.createElement('div')
     detail.textContent=[
+      e.decision,
       e.status&&'状态 '+e.status,
       e.effect&&'执行 '+(e.effect==='read'?'只读':'写入检查'),
       e.preview,

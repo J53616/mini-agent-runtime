@@ -50,6 +50,10 @@ with socket.socket() as sock:
             expect(page.locator("#calls")).to_have_text("1")
             expect(page.locator("#status")).to_have_text("已完成")
             expect(page.locator("#events")).to_contain_text("已保存")
+            first = page.locator("#events details").first
+            first.locator("summary").click()
+            expect(first.locator("div")).to_be_visible()
+            expect(first.locator("div")).to_contain_text("按调用推断：添加待办")
             page.locator("textarea").fill("查看待办")
             page.locator("#send").click()
             expect(page.locator(".assistant")).to_have_count(2)

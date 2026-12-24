@@ -2,7 +2,7 @@
 
 一个用 Python 从零实现的单进程 Agent。输入「杭州今天天气怎么样」，再追问「那明天呢？有雨就记一条带伞的待办」，可以在右侧观察模型如何沿用城市、读取预报并决定是否写入。主循环、工具调度、上下文压缩和故障恢复均由项目实现。
 
-[快速开始](#快速开始) · [系统设计](#系统设计) · [Memory 的召回与放置](#memory-的召回与放置) · [测试](#测试) · [AI Prompt 与问题解决记录](docs/ai-prompts.md) · [架构题 4](docs/design-question.md)
+[快速开始](#快速开始) · [系统设计](#系统设计) · [Memory 的召回与放置](#memory-的召回与放置) · [测试](#测试) · [AI Prompt](docs/ai-prompts.md) · [问题解决记录](docs/problem-solving.md) · [架构题 4](docs/design-question.md)
 
 ![运行台首页，左侧切换会话，中间发送消息，右侧查看执行详情](docs/images/overview.png)
 
@@ -68,6 +68,8 @@ flowchart TD
 
 一次用户提交对应一个 Run，一次模型决策对应一个 Step。HTTP 接口返回 202 和运行 ID，后台继续执行。浏览器通过消息和事件序号增量更新页面。每次决策前重新组装输入，模型可直接回复或发出一批工具调用。
 
+在右侧展开「模型决策」可以看到这一步的用途。例如，模型调用 `weather` 时，可以在 `content` 中附上「根据天气判断是否需要添加待办」。单个调用的说明与工具和读写类型匹配时，页面显示「模型说明」。缺失或不匹配时，页面按实际调用推断用途。批量调用只显示次数。说明只用于 Trace，不参与工具执行，也不回填到下一轮。程序不记录模型的隐藏推理。
+
 | 源码 | 职责 |
 | --- | --- |
 | [main.py](src/miniagent/main.py) / [storage.py](src/miniagent/storage.py) | 匿名身份、会话归属、SQLite 事务、操作记录和重启恢复 |
@@ -126,7 +128,7 @@ uv run ruff check src tests scripts
 uv run pytest -q tests/test_storage.py -k post_commit
 ```
 
-默认回归用临时数据库和 HTTP 测试替身，无需密钥。CPython 3.12 下最近一次结果为 **70 通过，1 项付费测试跳过**。
+默认回归用临时数据库和 HTTP 测试替身，无需密钥。CPython 3.12 下最近一次结果为 **74 通过，1 项付费测试跳过**。
 
 | 可选验证 | 命令 |
 | --- | --- |
@@ -135,4 +137,4 @@ uv run pytest -q tests/test_storage.py -k post_commit
 | 同一场景使用 DeepSeek Flash，可能计费 | `uv run --env-file .env python scripts/check_providers.py --live` |
 | 十轮压缩召回，需要 DeepSeek Flash 并显式设置 `RUN_LIVE=1`，可能计费 | `uv run --env-file .env python scripts/check_live.py` |
 
-更多故障复现、真实模型验证和设计调整见 [AI Prompt 与问题解决记录](docs/ai-prompts.md)。
+[AI Prompt](docs/ai-prompts.md) 按开发任务整理了提示词。[问题解决记录](docs/problem-solving.md) 介绍了姓名记错、条件写入、超时重试和历史压缩这四个例子，文末附有复现命令。

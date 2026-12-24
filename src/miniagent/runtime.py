@@ -30,6 +30,33 @@ def bounded_result(result, limit=1800):
     return {"error": "RESULT_TOO_LARGE", "truncated": True}
 
 
+# Only these public labels can enter the trace, never arbitrary model text.
+PURPOSES = {
+    ("weather", "read"): ("查询天气", "根据天气判断是否需要添加待办"),
+    ("calculator", "read"): ("计算结果",),
+    ("search", "read"): ("查找资料",),
+    ("todo", "read"): ("查看待办",),
+    ("todo", "keyed"): ("添加待办",),
+}
+
+
+def decision(message, content):
+    if message is None:
+        return "模型响应格式异常"
+    calls = message.get("tool_calls")
+    if not calls:
+        return "返回最终回答"
+    if len(calls) > 1:
+        return f"计划发起 {len(calls)} 次工具调用"
+    fn = calls[0]["function"]
+    labels = PURPOSES.get((fn["name"], policy(fn)))
+    if not labels:
+        return "请求调用工具"
+    if isinstance(content, str) and content.strip() in labels:
+        return "模型说明：" + content.strip()
+    return "按调用推断：" + labels[0]
+
+
 def parse(m):
     calls = m.get("tool_calls") or []
     if m.get("finish_reason") in ("length", "content_filter"):
@@ -116,14 +143,7 @@ class Runtime:
                 raise Stop("CONTEXT_TOO_LARGE")
             start = time.monotonic()
             raw = await self.model.chat(messages, tools)
-            await io(
-                ctx,
-                ctx.event,
-                "model",
-                retries=raw.get("retries", 0) if isinstance(raw, dict) else 0,
-                ms=round((time.monotonic() - start) * 1000),
-                usage=raw.get("usage", {}) if isinstance(raw, dict) else {},
-            )
+            elapsed = round((time.monotonic() - start) * 1000)
             try:
                 m = parse(raw)
                 ids = {c["id"] for c in m.get("tool_calls", [])}
@@ -133,6 +153,17 @@ class Runtime:
                     raise ValueError
                 seen.update(ids)
             except (ValueError, KeyError, TypeError, AttributeError):
+                m = None
+            await io(
+                ctx,
+                ctx.event,
+                "model",
+                decision=decision(m, raw.get("content") if m else None),
+                retries=raw.get("retries", 0) if isinstance(raw, dict) else 0,
+                ms=elapsed,
+                usage=raw.get("usage", {}) if isinstance(raw, dict) else {},
+            )
+            if m is None:
                 if corrected:
                     raise Stop("INVALID_RESPONSE") from None
                 corrected = True
